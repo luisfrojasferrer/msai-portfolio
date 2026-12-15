@@ -37,6 +37,9 @@
 .chat-form input{flex:1;min-width:0;border:1px solid #E4E8EF;border-radius:8px;padding:10px 12px;font:400 15px Inter,system-ui,sans-serif}
 .chat-form button{background:#1E6FE0;color:#fff;border:0;border-radius:8px;padding:0 16px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
 .chat-form button:disabled{opacity:.55;cursor:default}
+.chat-note{margin:0;padding:6px 12px 10px;background:#fff;color:#4A4A4A;font:400 12px/1.4 Inter,system-ui,sans-serif;text-align:center}
+.chat-new{margin:0 10px 10px;padding:10px;border:1px solid #1E6FE0;border-radius:8px;background:#fff;color:#1E6FE0;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+.chat-new[hidden]{display:none}
 </style>
 <!-- Class site only: hides anything marked class="live-only" (a contact form or chat box).
      build.ps1 removes this line from the Cloudflare copy, so there those items show. -->
@@ -194,10 +197,12 @@
   <div class="chat-panel" id="chat-panel" role="dialog" aria-label="Chat" hidden>
     <div class="chat-head"><span>Chat</span><button type="button" class="chat-x" aria-label="Close chat">&times;</button></div>
     <div class="chat-log" role="log" aria-live="polite"></div>
+    <button type="button" class="chat-new" hidden>Start a new conversation</button>
     <form class="chat-form" method="post" action="/chat" autocomplete="off">
-      <input name="message" type="text" aria-label="Your message" placeholder="Type a message…">
+      <input name="message" type="text" maxlength="500" aria-label="Your message (500 characters at most)" placeholder="Type a message…">
       <button type="submit">Send</button>
     </form>
+    <p class="chat-note">AI assistant · may be wrong · messages are processed by Google</p>
   </div>
   <script>
   (function () {
@@ -209,7 +214,25 @@
     var form = root.querySelector('.chat-form');
     var input = form.querySelector('input');
     var send = form.querySelector('button');
+    var fresh = root.querySelector('.chat-new');
     var FAILED = 'Something went wrong. Please try again.';
+
+    // One conversation = one id. The Worker counts messages per id (limit: 10) and keeps the count itself.
+    function newId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+      var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+    }
+    var convo = newId();
+    fresh.addEventListener('click', function () {
+      convo = newId();
+      log.textContent = '';
+      fresh.hidden = true;
+      input.disabled = false; send.disabled = false;
+      input.focus();
+    });
 
     function add(text, who) {
       var d = document.createElement('div');
@@ -237,13 +260,18 @@
       send.disabled = true;
       var fd = new FormData();
       fd.append('message', text);
+      fd.append('conversation', convo);
       var wait = add('Thinking…', 'bot');
+      var limited = false;
       function show(t) { wait.textContent = t; log.scrollTop = log.scrollHeight; }
       fetch('/chat', { method: 'POST', body: fd })
         .then(function (r) { return r.json(); })
-        .then(function (j) { show(j.ok ? j.reply : (j.error || FAILED)); })
+        .then(function (j) {
+          show(j.ok ? j.reply : (j.error || FAILED));
+          if (j.limit) { limited = true; input.disabled = true; send.disabled = true; fresh.hidden = false; }
+        })
         .catch(function () { show(FAILED); })
-        .then(function () { send.disabled = false; input.focus(); });
+        .then(function () { if (!limited) { send.disabled = false; input.focus(); } });
     });
   })();
   </script>
