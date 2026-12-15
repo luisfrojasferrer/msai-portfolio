@@ -217,6 +217,7 @@
       d.textContent = text;
       log.appendChild(d);
       log.scrollTop = log.scrollHeight;
+      return d;
     }
     function setOpen(open) {
       panel.hidden = !open;
@@ -236,10 +237,12 @@
       send.disabled = true;
       var fd = new FormData();
       fd.append('message', text);
+      var wait = add('Thinking…', 'bot');
+      function show(t) { wait.textContent = t; log.scrollTop = log.scrollHeight; }
       fetch('/chat', { method: 'POST', body: fd })
         .then(function (r) { return r.json(); })
-        .then(function (j) { add(j.ok ? j.reply : (j.error || FAILED), 'bot'); })
-        .catch(function () { add(FAILED, 'bot'); })
+        .then(function (j) { show(j.ok ? j.reply : (j.error || FAILED)); })
+        .catch(function () { show(FAILED); })
         .then(function () { send.disabled = false; input.focus(); });
     });
   })();
