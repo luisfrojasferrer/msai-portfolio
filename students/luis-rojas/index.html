@@ -10,6 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/style.css">
+<!-- Class site only: hides anything marked class="live-only" (a contact form or chat box).
+     build.ps1 removes this line from the Cloudflare copy, so there those items show. -->
+<style data-class-site>.live-only{display:none !important}</style>
 </head>
 <body>
 
@@ -39,6 +42,10 @@
     <!-- ================= MAIN COLUMN ================= -->
     <main>
       <h1>Luis Rojas</h1>
+
+      <!--class-only-start-->
+      <p class="contact-line"><a href="https://luis-rojas.luisfernando05101994.workers.dev/">Write to me, or ask my assistant ›</a></p>
+      <!--class-only-end-->
 
       <p class="quote">
         Industrial engineer and operations professional, currently pursuing a Master's in AI to apply it in industry and healthcare.
