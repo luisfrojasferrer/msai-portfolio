@@ -40,6 +40,10 @@
 .chat-note{margin:0;padding:6px 12px 10px;background:#fff;color:#4A4A4A;font:400 12px/1.4 Inter,system-ui,sans-serif;text-align:center}
 .chat-new{margin:0 10px 10px;padding:10px;border:1px solid #1E6FE0;border-radius:8px;background:#fff;color:#1E6FE0;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
 .chat-new[hidden]{display:none}
+/* Intro video: portrait clip, kept short on screen. */
+.clip{margin:0 0 24px}
+.clip video{display:block;max-width:100%;max-height:380px;width:auto;height:auto;border-radius:10px;background:#000}
+.clip figcaption{margin:8px 0 0;font:400 14px/1.4 Inter,system-ui,sans-serif;color:#4A4A4A}
 </style>
 <!-- Class site only: hides anything marked class="live-only" (a contact form or chat box).
      build.ps1 removes this line from the Cloudflare copy, so there those items show. -->
@@ -72,6 +76,13 @@
 
     <!-- ================= MAIN COLUMN ================= -->
     <main>
+      <figure class="clip">
+        <video controls preload="none" playsinline poster="my_clip.jpg" src="my_clip.mp4" aria-label="Video: Luis Rojas explains his main goal">
+          Your browser cannot play this video.
+        </video>
+        <figcaption>An 8-second clip where I explain my main goal.</figcaption>
+      </figure>
+
       <h1>Luis Rojas</h1>
 
       <!--class-only-start-->
