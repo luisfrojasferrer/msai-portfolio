@@ -22,6 +22,21 @@
 .cf-status{margin:12px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif}
 .cf-thanks{max-width:560px;font:600 18px/1.5 Inter,system-ui,sans-serif;padding:18px 20px;border:1px solid #E4E8EF;border-radius:10px;background:#F7F9FC}
 .cf-trap{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+/* Chat box: bottom right, just above the red Feedback button (which sits at bottom:18px). */
+.chat-launch{position:fixed;right:18px;bottom:76px;z-index:9990;background:#1E6FE0;color:#fff;border:0;border-radius:999px;padding:13px 20px;font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+.chat-launch:hover{background:#1857B4}
+.chat-panel{position:fixed;right:18px;bottom:130px;z-index:9990;width:min(340px,calc(100vw - 36px));height:min(420px,calc(100vh - 160px));display:flex;flex-direction:column;background:#fff;border:1px solid #E4E8EF;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.2);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+.chat-panel[hidden]{display:none}
+.chat-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#1E6FE0;color:#fff;font:700 15px Inter,system-ui,sans-serif}
+.chat-x{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:0 2px}
+.chat-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#F7F9FC}
+.chat-msg{max-width:85%;padding:9px 12px;border-radius:12px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-msg.me{align-self:flex-end;background:#1E6FE0;color:#fff}
+.chat-msg.bot{align-self:flex-start;background:#fff;border:1px solid #E4E8EF;color:#111}
+.chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid #E4E8EF;background:#fff}
+.chat-form input{flex:1;min-width:0;border:1px solid #E4E8EF;border-radius:8px;padding:10px 12px;font:400 15px Inter,system-ui,sans-serif}
+.chat-form button{background:#1E6FE0;color:#fff;border:0;border-radius:8px;padding:0 16px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+.chat-form button:disabled{opacity:.55;cursor:default}
 </style>
 <!-- Class site only: hides anything marked class="live-only" (a contact form or chat box).
      build.ps1 removes this line from the Cloudflare copy, so there those items show. -->
@@ -170,6 +185,65 @@
     </main>
 
   </div>
+</div>
+
+<!-- Chat box: shown on the Cloudflare address only (live-only is hidden on the class site).
+     Messages go to the Worker (/chat). It is NOT connected to any model yet. -->
+<div class="live-only" id="chat">
+  <button type="button" class="chat-launch" aria-expanded="false" aria-controls="chat-panel">Chat</button>
+  <div class="chat-panel" id="chat-panel" role="dialog" aria-label="Chat" hidden>
+    <div class="chat-head"><span>Chat</span><button type="button" class="chat-x" aria-label="Close chat">&times;</button></div>
+    <div class="chat-log" role="log" aria-live="polite"></div>
+    <form class="chat-form" method="post" action="/chat" autocomplete="off">
+      <input name="message" type="text" aria-label="Your message" placeholder="Type a message…">
+      <button type="submit">Send</button>
+    </form>
+  </div>
+  <script>
+  (function () {
+    var root = document.getElementById('chat');
+    if (!root) return;
+    var launch = root.querySelector('.chat-launch');
+    var panel = root.querySelector('.chat-panel');
+    var log = root.querySelector('.chat-log');
+    var form = root.querySelector('.chat-form');
+    var input = form.querySelector('input');
+    var send = form.querySelector('button');
+    var FAILED = 'Something went wrong. Please try again.';
+
+    function add(text, who) {
+      var d = document.createElement('div');
+      d.className = 'chat-msg ' + who;
+      d.textContent = text;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    }
+    function setOpen(open) {
+      panel.hidden = !open;
+      launch.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) input.focus();
+    }
+    launch.addEventListener('click', function () { setOpen(panel.hidden); });
+    root.querySelector('.chat-x').addEventListener('click', function () { setOpen(false); launch.focus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) setOpen(false); });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      add(text, 'me');
+      input.value = '';
+      send.disabled = true;
+      var fd = new FormData();
+      fd.append('message', text);
+      fetch('/chat', { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { add(j.ok ? j.reply : (j.error || FAILED), 'bot'); })
+        .catch(function () { add(FAILED, 'bot'); })
+        .then(function () { send.disabled = false; input.focus(); });
+    });
+  })();
+  </script>
 </div>
 
 <script src="../../assets/feedback.js" defer></script>
