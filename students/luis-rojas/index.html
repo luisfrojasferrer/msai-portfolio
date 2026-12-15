@@ -10,6 +10,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/style.css">
+<style>
+.contact-form{max-width:560px}
+.cf-field{margin-bottom:16px}
+.cf-field label{display:block;font:600 14px Inter,system-ui,sans-serif;margin:0 0 6px}
+.cf-field input,.cf-field textarea{width:100%;box-sizing:border-box;border:1px solid #E4E8EF;border-radius:8px;padding:11px 13px;font:400 16px/1.5 Inter,system-ui,sans-serif;background:#fff}
+.cf-field textarea{resize:vertical}
+.cf-send{background:#1E6FE0;color:#fff;border:0;border-radius:8px;padding:12px 26px;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+.cf-send:hover{background:#1857B4}
+.cf-send:disabled{opacity:.55;cursor:default}
+.cf-status{margin:12px 0 0;font:400 15px/1.5 Inter,system-ui,sans-serif}
+.cf-thanks{max-width:560px;font:600 18px/1.5 Inter,system-ui,sans-serif;padding:18px 20px;border:1px solid #E4E8EF;border-radius:10px;background:#F7F9FC}
+.cf-trap{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+</style>
 <!-- Class site only: hides anything marked class="live-only" (a contact form or chat box).
      build.ps1 removes this line from the Cloudflare copy, so there those items show. -->
 <style data-class-site>.live-only{display:none !important}</style>
@@ -93,6 +106,63 @@
           </ul>
         </div>
       </div>
+
+      <!-- Contact form: shown on the Cloudflare address only (live-only is hidden on the class site).
+           Send posts to the Worker (/contact), which checks the message and emails it with Resend. -->
+      <section class="live-only" id="contact">
+        <h2>Contact</h2>
+        <form class="contact-form" method="post" action="/contact" autocomplete="on">
+          <!-- Hidden box: people never see it. Only robots fill it in, and the Worker refuses those. -->
+          <div class="cf-trap" aria-hidden="true">
+            <label for="cf-website">Leave this empty</label>
+            <input id="cf-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div class="cf-field">
+            <label for="cf-name">Name</label>
+            <input id="cf-name" name="name" type="text" autocomplete="name">
+          </div>
+          <div class="cf-field">
+            <label for="cf-email">Email</label>
+            <input id="cf-email" name="email" type="email" autocomplete="email">
+          </div>
+          <div class="cf-field">
+            <label for="cf-message">Message</label>
+            <textarea id="cf-message" name="message" rows="6"></textarea>
+          </div>
+          <button type="submit" class="cf-send">Send</button>
+          <p class="cf-status" role="status" aria-live="polite"></p>
+        </form>
+        <script>
+        (function () {
+          var f = document.querySelector('.contact-form');
+          if (!f) return;
+          var s = f.querySelector('.cf-status');
+          var b = f.querySelector('.cf-send');
+          f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            s.textContent = 'Sending…'; b.disabled = true;
+            fetch('/contact', { method: 'POST', body: new FormData(f) })
+              .then(function (r) { return r.json(); })
+              .then(function (j) {
+                if (j.ok) {
+                  var t = document.createElement('p');
+                  t.className = 'cf-thanks';
+                  t.setAttribute('role', 'status');
+                  t.textContent = 'Thank you! Your message was sent. I will get back to you soon.';
+                  f.replaceWith(t);
+                  return;
+                }
+                s.textContent = j.error || 'Something went wrong. Please try again.';
+                b.disabled = false;
+              })
+              .catch(function () {
+                s.textContent = 'Something went wrong. Please try again.';
+                b.disabled = false;
+              });
+          });
+        })();
+        </script>
+      </section>
 
       <footer>
         MS in Artificial Intelligence · Atlantis University
